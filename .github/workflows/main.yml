@@ -11,27 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Build frontend
-        working-directory: frontend
-        run: |
-          npm install --no-audit --no-fund
-          npm run build
-
       - name: Install Python deps
         run: |
           python -m pip install --upgrade pip
-          pip install -r backend/requirements.txt pyinstaller
+          pip install -r requirements.txt pyinstaller
 
       - name: Train model
-        working-directory: backend
         run: python ml_model.py
 
       - name: Build EXE
@@ -43,9 +32,9 @@ jobs:
             --hidden-import uvicorn.protocols.websockets.websockets_impl `
             --hidden-import uvicorn.protocols.http.h11_impl `
             --hidden-import uvicorn.lifespan.on `
-            --add-data "backend/static;static" `
-            --add-data "backend/trade_model.joblib;." `
-            backend/main.py
+            --add-data "static;static" `
+            --add-data "trade_model.joblib;." `
+            main.py
 
       - uses: actions/upload-artifact@v4
         with:
