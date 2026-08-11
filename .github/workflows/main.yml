@@ -1,0 +1,53 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pyinstaller
+
+      - name: Train model
+        working-directory: backend
+        run: python ml_model.py
+
+      - name: Build EXE
+        run: |
+          pyinstaller --noconfirm --clean --onefile --name StockScreener `
+            --collect-all sklearn `
+            --collect-submodules uvicorn `
+            --hidden-import uvicorn.logging `
+            --hidden-import uvicorn.protocols.websockets.websockets_impl `
+            --hidden-import uvicorn.protocols.http.h11_impl `
+            --hidden-import uvicorn.lifespan.on `
+            --add-data "backend/static;static" `
+            --add-data "backend/trade_model.joblib;." `
+            backend/main.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StockScreener-exe
+          path: dist/StockScreener.exe
